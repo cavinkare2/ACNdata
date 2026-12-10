@@ -1,0 +1,925 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+content="width=device-width,initial-scale=1">
+
+<title>Market Intelligence | Chemist & Cosmetics</title>
+
+<link rel="stylesheet"
+href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+
+<link rel="stylesheet"
+href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+
+<link rel="stylesheet"
+href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+
+<script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+
+<style>
+
+:root{
+    --blue:#2563eb;
+    --navy:#17345b;
+    --muted:#74849a;
+    --border:#e1e9f5;
+    --light:#eff5ff;
+}
+
+*{box-sizing:border-box}
+
+body{
+    margin:0;
+    color:var(--navy);
+    background:linear-gradient(135deg,#fff 60%,#eaf2ff);
+    font:12px "Segoe UI",Arial,sans-serif;
+}
+
+button,input,select{font:inherit}
+
+button{cursor:pointer}
+
+button:hover{filter:brightness(.97)}
+
+svg.lucide{
+    width:15px;
+    height:15px;
+}
+
+header{
+    margin:8px 12px;
+    padding:8px 12px;
+    background:white;
+    border:1px solid var(--border);
+    border-radius:12px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    box-shadow:0 3px 0 #dce7f5;
+}
+
+.brand{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    flex-shrink:0;
+}
+
+.brand-icon{
+    padding:10px;
+    background:#edf4ff;
+    border-radius:10px;
+    color:var(--blue);
+}
+
+.brand h1{
+    margin:0;
+    font-size:15px;
+    letter-spacing:.5px;
+    color:#194a94;
+}
+
+.brand small{
+    font-size:9px;
+    color:var(--muted);
+}
+
+#filters{
+    flex:1;
+    min-width:0;
+    display:flex;
+    gap:5px;
+}
+
+.filter{
+    flex:1;
+    min-width:0;
+    text-align:left;
+    padding:6px 8px;
+    border:1px solid #dce8f8;
+    border-radius:8px;
+    background:linear-gradient(#fff,#f0f6ff);
+    color:var(--navy);
+}
+
+.filter b{
+    display:flex;
+    align-items:center;
+    gap:4px;
+    font-size:10px;
+    color:#3564a5;
+}
+
+.filter span{
+    display:block;
+    margin-top:3px;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    font-size:10px;
+}
+
+.filter.active{
+    background:#e2edff;
+    border-color:#91b6f8;
+}
+
+.btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:5px;
+    padding:7px 10px;
+    border:1px solid #dce8f8;
+    border-radius:8px;
+    background:white;
+    color:#24559a;
+    font-weight:600;
+    white-space:nowrap;
+    font-size:11px;
+}
+
+.primary{
+    background:var(--blue);
+    border-color:var(--blue);
+    color:white;
+}
+
+#status{
+    font-size:10px;
+    color:var(--muted);
+    padding:0 15px 5px;
+}
+
+main{
+    padding:0 12px 12px;
+}
+
+.kpis{
+    display:grid;
+    grid-template-columns:repeat(6,minmax(0,1fr));
+    gap:9px;
+    margin-bottom:10px;
+}
+
+.card,.metric{
+    background:linear-gradient(145deg,#fff 85%,#f2f7ff);
+    border:1px solid var(--border);
+    border-radius:12px;
+    box-shadow:0 3px 0 #dce7f5,0 5px 15px #254e800a;
+    min-width:0;
+}
+
+.metric{
+    padding:8px 12px;
+}
+
+.metric-top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    color:var(--muted);
+    font-size:11px;
+}
+
+.metric-icon{
+    color:var(--blue);
+    background:#edf4ff;
+    padding:5px;
+    border-radius:7px;
+}
+
+.metric-value{
+    font-size:25px;
+    font-weight:750;
+    color:#1d4ed8;
+    margin-top:4px;
+}
+
+.metric-note{
+    color:var(--muted);
+    font-size:10px;
+}
+
+.dashboard-grid{
+    display:grid;
+    grid-template-columns:repeat(12,minmax(0,1fr));
+    grid-template-rows:1.1fr 1fr 1fr;
+    gap:10px;
+    height:calc(100dvh - 160px);
+    min-height:490px;
+}
+
+.card{
+    padding:8px 10px;
+    display:flex;
+    flex-direction:column;
+    min-height:0;
+    overflow:hidden;
+}
+
+.cardhead{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:5px;
+    margin-bottom:7px;
+    min-height:23px;
+}
+
+.cardhead h3{
+    margin:0;
+    font-size:12px;
+    color:#234b82;
+}
+
+.cardhead small{
+    color:var(--muted);
+    font-size:9px;
+}
+
+.map-card{
+    grid-column:span 7;
+    grid-row:span 2;
+}
+
+.category-card{grid-column:span 5}
+
+.mix-card{grid-column:span 2}
+
+.area-card{grid-column:span 3}
+
+.bottom-card{grid-column:span 3}
+
+.chart{
+    flex:1;
+    min-height:0;
+    width:100%;
+}
+
+#map{
+    flex:1;
+    min-height:0;
+    border-radius:8px;
+    background:#edf3f8;
+}
+
+.map-actions{
+    display:flex;
+    align-items:center;
+    gap:4px;
+}
+
+.map-actions .active{
+    background:#e2edff;
+    border-color:#93b9f7;
+}
+
+.map-footer{
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:12px;
+    padding-top:7px;
+    color:var(--muted);
+    font-size:10px;
+}
+
+.dot{
+    display:inline-block;
+    width:8px;
+    height:8px;
+    border-radius:50%;
+    margin-right:4px;
+}
+
+#mapnote{margin-left:auto}
+
+.maplarge{
+    position:fixed!important;
+    inset:4vh 4vw;
+    z-index:1900;
+    background:white!important;
+    box-shadow:0 0 0 100vmax #172b4d66;
+}
+
+.marker-cluster-small,
+.marker-cluster-medium,
+.marker-cluster-large{
+    background:#2563eb25;
+}
+
+.marker-cluster-small div,
+.marker-cluster-medium div,
+.marker-cluster-large div{
+    background:#2563eb;
+    color:white;
+    font-weight:700;
+}
+
+/* Scrollable panels - all records */
+
+.scroll-list{
+    flex:1;
+    min-height:0;
+    overflow:auto;
+    scrollbar-width:thin;
+    scrollbar-color:#bfd4f4 transparent;
+}
+
+.rankrow{
+    display:flex;
+    align-items:center;
+    gap:7px;
+    padding:6px;
+    margin-bottom:4px;
+    background:linear-gradient(110deg,#f1f6ff,#fff);
+    border:1px solid #e3edf9;
+    border-radius:7px;
+}
+
+.ranknumber{
+    flex-shrink:0;
+    width:25px;
+    height:25px;
+    display:grid;
+    place-items:center;
+    background:#e0ebfc;
+    color:#3564a5;
+    border-radius:6px;
+    font-size:10px;
+    font-weight:700;
+}
+
+.ranknumber.first{
+    background:#2563eb;
+    color:white;
+}
+
+.rankbody{
+    flex:1;
+    min-width:0;
+}
+
+.rankline{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:5px;
+    font-size:10px;
+}
+
+.rankname{
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    font-weight:600;
+}
+
+.rankvalue{
+    white-space:nowrap;
+    color:#1d4ed8;
+    font-weight:700;
+}
+
+.rankshare{
+    color:var(--muted);
+    white-space:nowrap;
+    font-size:9px;
+}
+
+.track{
+    height:4px;
+    border-radius:4px;
+    background:#e1ebf9;
+    margin-top:5px;
+    overflow:hidden;
+}
+
+.track i{
+    display:block;
+    height:100%;
+    background:linear-gradient(90deg,#2563eb,#93c5fd);
+    border-radius:4px;
+}
+
+/* Filter drawer */
+
+#overlay{
+    position:fixed;
+    inset:0;
+    background:#172b4d44;
+    z-index:2000;
+    display:none;
+}
+
+.drawer{
+    position:fixed;
+    top:0;
+    right:0;
+    bottom:0;
+    width:min(560px,100vw);
+    z-index:2100;
+    background:white;
+    box-shadow:-10px 0 40px #172b4d22;
+    display:flex;
+    flex-direction:column;
+    transform:translateX(105%);
+    transition:transform .2s ease;
+}
+
+.drawer.open{transform:translateX(0)}
+
+.drawerhead{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:18px;
+    border-bottom:1px solid var(--border);
+}
+
+.drawerhead h2{
+    margin:0;
+    font-size:17px;
+}
+
+.drawerbody{
+    flex:1;
+    overflow:auto;
+    padding:16px;
+}
+
+.filtertabs{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:7px;
+    margin-bottom:15px;
+}
+
+.filtertab{
+    background:#f3f7ff;
+    color:#24559a;
+    border:1px solid #dce8f8;
+    border-radius:8px;
+    padding:10px;
+    text-align:left;
+}
+
+.filtertab small{
+    display:block;
+    margin-top:4px;
+}
+
+.filtertab.active{
+    background:#2563eb;
+    color:white;
+}
+
+.searchrow{
+    display:flex;
+    gap:8px;
+    margin:12px 0;
+}
+
+.searchrow input{
+    flex:1;
+    min-width:0;
+    border:1px solid #dce8f8;
+    border-radius:8px;
+    padding:12px;
+    outline:none;
+}
+
+.searchrow .btn{
+    padding:10px 22px;
+    font-size:13px;
+}
+
+.option{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    width:100%;
+    padding:10px;
+    margin:4px 0;
+    background:white;
+    border:1px solid #e1e9f4;
+    border-radius:8px;
+    color:var(--navy);
+    text-align:left;
+}
+
+.option.active{
+    background:#e7f0ff;
+    border-color:#91b5f4;
+    color:#1d4ed8;
+    font-weight:600;
+}
+
+.option small{white-space:nowrap}
+
+.drawerfooter{
+    padding:15px;
+    border-top:1px solid var(--border);
+    display:flex;
+    gap:10px;
+}
+
+.drawerfooter .primary{
+    flex:1;
+    padding:13px;
+    font-size:14px;
+}
+
+#outletSearch{
+    width:100%;
+    padding:12px;
+    border:1px solid var(--border);
+    border-radius:8px;
+    margin-bottom:12px;
+}
+
+/* Details */
+
+.modal{
+    position:fixed;
+    inset:0;
+    background:#172b4d66;
+    z-index:3000;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+}
+
+.modalbox{
+    width:min(1100px,96vw);
+    max-height:88vh;
+    background:white;
+    border-radius:15px;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+}
+
+.modalhead{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:15px 20px;
+    border-bottom:1px solid var(--border);
+}
+
+.modalhead h2{
+    margin:0;
+    font-size:17px;
+}
+
+.modalbody{
+    overflow:auto;
+    padding:15px;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:12px;
+}
+
+th{
+    position:sticky;
+    top:0;
+    background:#edf4ff;
+    color:#24559a;
+    text-align:left;
+    padding:11px;
+}
+
+td{
+    padding:10px;
+    border-bottom:1px solid #edf1f5;
+}
+
+tr:hover td{background:#f7faff}
+
+@media(max-width:1200px){
+
+    header{flex-wrap:wrap}
+
+    #filters{
+        order:3;
+        flex-basis:100%;
+    }
+
+    .dashboard-grid{
+        height:calc(100dvh - 210px);
+    }
+
+}
+
+@media(max-width:950px){
+
+    .dashboard-grid{
+        height:auto;
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        grid-template-rows:none;
+        grid-auto-rows:240px;
+    }
+
+    .dashboard-grid>.card{
+        grid-column:span 1;
+    }
+
+    .dashboard-grid>.map-card{
+        grid-column:span 2;
+        grid-row:span 2;
+    }
+
+    .kpis{
+        grid-template-columns:repeat(3,1fr);
+    }
+
+}
+
+@media(max-width:600px){
+
+    .dashboard-grid{
+        grid-template-columns:1fr;
+    }
+
+    .dashboard-grid>.card{
+        grid-column:1;
+    }
+
+    .kpis{
+        grid-template-columns:repeat(2,1fr);
+    }
+
+    #filters{flex-wrap:wrap}
+
+    .filter{flex-basis:30%}
+
+    .brand h1{font-size:13px}
+
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+
+    <div class="brand">
+
+        <div class="brand-icon">
+            <i data-lucide="store"></i>
+        </div>
+
+        <div>
+            <h1>MARKET INTELLIGENCE</h1>
+            <small>CHEMIST & COSMETICS · RETAIL NETWORK</small>
+        </div>
+
+    </div>
+
+    <section id="filters"></section>
+
+    <button class="btn" onclick="openFilter('area',true)">
+        <i data-lucide="sliders-horizontal"></i>
+        More
+    </button>
+
+    <button class="btn" onclick="showOutlets()">
+        <i data-lucide="list"></i>
+        Outlets
+    </button>
+
+    <button class="btn primary" onclick="downloadData()">
+        <i data-lucide="download"></i>
+        Export
+    </button>
+
+    <button class="btn" onclick="resetFilters()">
+        <i data-lucide="rotate-ccw"></i>
+    </button>
+
+</header>
+
+<div id="status">Loading dashboard...</div>
+
+<main>
+
+    <section class="kpis" id="kpis"></section>
+
+    <section class="dashboard-grid">
+
+        <article class="card map-card" id="mapCard">
+
+            <div class="cardhead">
+
+                <div>
+                    <h3>Retail Network Map</h3>
+                    <small>Geographic distribution of outlets</small>
+                </div>
+
+                <div class="map-actions">
+
+                    <button class="btn active" id="clusterBtn"
+                    onclick="setMapMode('cluster')">
+                        Clusters
+                    </button>
+
+                    <button class="btn" id="heatBtn"
+                    onclick="setMapMode('heat')">
+                        Heatmap
+                    </button>
+
+                    <button class="btn" onclick="expandMap()">
+                        <i data-lucide="maximize"></i>
+                        Expand
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div id="map"></div>
+
+            <div class="map-footer">
+
+                <span>
+                    <i class="dot" style="background:#2563eb"></i>
+                    Chemist
+                </span>
+
+                <span>
+                    <i class="dot" style="background:#7c3aed"></i>
+                    Cosmetic Store
+                </span>
+
+                <span id="mapnote"></span>
+
+            </div>
+
+        </article>
+
+        <article class="card category-card">
+
+            <div class="cardhead">
+
+                <h3>Product Category Penetration</h3>
+
+                <button class="btn" onclick="showCategories()">
+                    Details
+                </button>
+
+            </div>
+
+            <div class="scroll-list" id="categoryList"></div>
+
+        </article>
+
+        <article class="card mix-card">
+
+            <div class="cardhead">
+                <h3>Outlet Composition</h3>
+            </div>
+
+            <div class="chart" id="shopChart"></div>
+
+        </article>
+
+        <article class="card area-card">
+
+            <div class="cardhead">
+                <h3>Store Size Distribution</h3>
+            </div>
+
+            <div class="scroll-list" id="areaList"></div>
+
+        </article>
+
+        <article class="card bottom-card">
+
+            <div class="cardhead">
+                <h3>Statewise Outlet Coverage</h3>
+                <small id="stateCount"></small>
+            </div>
+
+            <div class="scroll-list" id="stateList"></div>
+
+        </article>
+
+        <article class="card bottom-card">
+
+            <div class="cardhead">
+                <h3>Citywise Outlet Coverage</h3>
+                <small id="cityCount"></small>
+            </div>
+
+            <div class="scroll-list" id="cityList"></div>
+
+        </article>
+
+        <article class="card bottom-card">
+
+            <div class="cardhead">
+                <h3>Daily Sales Range</h3>
+            </div>
+
+            <div class="scroll-list" id="salesList"></div>
+
+        </article>
+
+        <article class="card bottom-card">
+
+            <div class="cardhead">
+                <h3>Category Availability Gaps</h3>
+            </div>
+
+            <div class="scroll-list" id="gapList"></div>
+
+        </article>
+
+    </section>
+
+</main>
+
+<div id="overlay" onclick="closeDrawer()"></div>
+
+<aside class="drawer" id="drawer">
+
+    <div class="drawerhead">
+
+        <h2>Explore Retail Network</h2>
+
+        <button class="btn" onclick="closeDrawer()">
+            Close
+        </button>
+
+    </div>
+
+    <div class="drawerbody">
+
+        <div class="filtertabs" id="filterTabs"></div>
+
+        <input id="outletSearch"
+        placeholder="Search outlet name, code, locality or PIN">
+
+        <div class="searchrow">
+
+            <input id="optionSearch"
+            placeholder="Search filter values">
+
+            <button class="btn primary" onclick="renderOptions()">
+                Search
+            </button>
+
+        </div>
+
+        <button class="btn" onclick="clearCurrent()">
+            Clear Selection
+        </button>
+
+        <div id="options"></div>
+
+    </div>
+
+    <div class="drawerfooter">
+
+        <button class="btn" onclick="clearAllDraft()">
+            Clear All
+        </button>
+
+        <button class="btn primary" onclick="applyFilters()">
+            <i data-lucide="search"></i>
+            Apply Filters
+        </button>
+
+    </div>
+
+</aside>
+
+
+
+<script src="data_part_1.js"></script>
+<script src="data_part_2.js"></script>
+<script src="dashboard.js"></script>
+
+</body>
+</html>
